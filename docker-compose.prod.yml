@@ -1,0 +1,12 @@
+# Surcharge PRODUCTION : image optimisée, sans montage du code, base non exposée.
+# Lancement :  docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+services:
+  db:
+    ports: !reset []
+
+  backend:
+    build:
+      target: prod
+    environment:
+      DB_SYNCHRONIZE: "false"
+    volumes: !reset []

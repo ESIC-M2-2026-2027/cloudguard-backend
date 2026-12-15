@@ -1,0 +1,26 @@
+# Dépendances
+node_modules/
+
+# Builds / tests
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environnement : JAMAIS de secrets sur git
+.env
+.env.*
+!.env.example
+
+# Clés / certificats
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/

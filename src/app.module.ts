@@ -14,7 +14,8 @@ import { AppService } from './app.service.js';
         host: config.get<string>('DB_HOST', 'localhost'),
         port: Number(config.get<string>('DB_PORT', '5432')),
         username: config.get<string>('DB_USER', 'cloudguard'),
-        password: config.get<string>('DB_PASSWORD', 'cloudguard'),
+        // Pas de mot de passe par défaut dans le code : il doit venir de l'environnement.
+        password: config.getOrThrow<string>('DB_PASSWORD'),
         database: config.get<string>('DB_NAME', 'cloudguard'),
         autoLoadEntities: true,
         // Pratique en dev : crée/maj les tables depuis les entités.
