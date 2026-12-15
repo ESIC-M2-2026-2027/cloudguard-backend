@@ -88,6 +88,12 @@ de la base n'a **pas de valeur par défaut** : l'API et Docker refusent de déma
 | `BACKEND_PORT`   | port de l'API sur la machine                 |
 | `CORS_ORIGIN`    | URL du frontend autorisée par CORS           |
 
+## Modèle de données
+
+MCD, MLD, règles de gestion et dictionnaire de données :
+[docs/database/mcd-mld.md](docs/database/mcd-mld.md). Toute modification du schéma
+doit mettre ce document à jour dans la même Pull Request.
+
 ## Production
 
 ```bash
