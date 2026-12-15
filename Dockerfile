@@ -1,0 +1,30 @@
+# ---------- Base ----------
+FROM node:24-alpine AS base
+WORKDIR /app
+
+# ---------- Dépendances ----------
+FROM base AS deps
+COPY package.json package-lock.json ./
+RUN npm ci
+
+# ---------- Dev (hot reload, utilisé par docker-compose) ----------
+FROM deps AS dev
+ENV NODE_ENV=development
+COPY . .
+EXPOSE 4000
+CMD ["npm", "run", "start:dev"]
+
+# ---------- Build ----------
+FROM deps AS build
+COPY . .
+RUN npm run build && npm prune --omit=dev
+
+# ---------- Prod ----------
+FROM base AS prod
+ENV NODE_ENV=production
+COPY --from=build --chown=node:node /app/package.json ./
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+USER node
+EXPOSE 4000
+CMD ["node", "dist/main.js"]
