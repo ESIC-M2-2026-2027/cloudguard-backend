@@ -2,7 +2,7 @@
 
 API du projet **CloudGuard** : NestJS (TypeScript) + PostgreSQL 17, le tout dans Docker.
 
-> Le frontend est dans le dépôt [`cloudguard-frontend`](../cloudguard-frontend).
+> Le frontend est dans le dépôt [`cloudguard-frontend`](https://github.com/ESIC-M2-2026-2027/cloudguard-frontend).
 
 | Service    | URL locale                          |
 |------------|-------------------------------------|
@@ -12,16 +12,38 @@ API du projet **CloudGuard** : NestJS (TypeScript) + PostgreSQL 17, le tout dans
 
 ## Prérequis
 
-**Docker Desktop** et **git**. Pas besoin d'installer Node ni Postgres.
+- **Docker Desktop** (lancé) et **git**. Pas besoin d'installer Node ni Postgres.
+- **Accès au dépôt** : le dépôt est privé. Il faut avoir accepté l'invitation à
+  l'organisation [ESIC-M2-2026-2027](https://github.com/ESIC-M2-2026-2027)
+  (mail de GitHub ou https://github.com/orgs/ESIC-M2-2026-2027/invitation).
+- **Clé SSH** ajoutée à votre compte GitHub
+  ([guide GitHub](https://docs.github.com/fr/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account)).
+  Test : `ssh -T git@github.com` doit répondre `Hi <votre-pseudo>!`.
 
 ## Démarrer (développement)
 
+Cloner les deux dépôts côte à côte (le backend se lance en premier) :
+
 ```bash
-git clone <url-du-depot>
+mkdir CloudGuard && cd CloudGuard
+git clone git@github.com:ESIC-M2-2026-2027/cloudguard-backend.git
+git clone git@github.com:ESIC-M2-2026-2027/cloudguard-frontend.git
+```
+
+Puis lancer le backend :
+
+```bash
 cd cloudguard-backend
-cp .env.example .env     # puis choisir un DB_PASSWORD dans .env
+cp .env.example .env     # puis remplir DB_PASSWORD dans .env (obligatoire)
 docker compose up --build
 ```
+
+Pas de clé SSH ? Cloner en HTTPS :
+`git clone https://github.com/ESIC-M2-2026-2027/cloudguard-backend.git`
+(GitHub demande alors un *personal access token* comme mot de passe, pas votre mot de passe de compte).
+
+Le frontend se lance ensuite depuis son propre dossier : voir son
+[README](https://github.com/ESIC-M2-2026-2027/cloudguard-frontend#readme).
 
 Vérifier : http://localhost:4000/api/health → `{"status":"ok","database":"up"}`
 
@@ -36,6 +58,8 @@ docker compose logs -f backend          # logs de l'API
 docker compose down                     # arrêter
 docker compose down -v                  # arrêter ET supprimer la base
 docker compose exec backend npm test    # tests unitaires
+docker compose exec backend npm run test:e2e   # tests end-to-end
+docker compose exec backend npm run lint       # lint (oxlint)
 docker compose exec backend npx nest g resource users   # générer un module
 docker compose exec db psql -U cloudguard cloudguard    # console SQL
 ```
