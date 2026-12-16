@@ -45,7 +45,13 @@ Pas de clé SSH ? Cloner en HTTPS :
 Le frontend se lance ensuite depuis son propre dossier : voir son
 [README](https://github.com/ESIC-M2-2026-2027/cloudguard-frontend#readme).
 
-Vérifier : http://localhost:4000/api/health → `{"status":"ok","database":"up"}`
+Vérifier : http://localhost:4000/api/health →
+
+```json
+{ "status": "ok", "version": "0.0.1", "uptime": 12, "timestamp": "2026-12-16T14:00:00.000Z", "database": "up" }
+```
+
+Si PostgreSQL est injoignable, la route répond **503** avec `"status": "error"` et `"database": "down"`.
 
 Le code est monté dans le conteneur : toute modification dans `src/` est rechargée
 automatiquement.
