@@ -56,6 +56,26 @@ Si PostgreSQL est injoignable, la route répond **503** avec `"status": "error"`
 Le code est monté dans le conteneur : toute modification dans `src/` est rechargée
 automatiquement.
 
+## Données de test
+
+Les 4 tables (`utilisateur`, `service`, `incident`, `historique`) sont créées au démarrage
+de l'API en dev. Pour ajouter des services et des comptes fictifs, remplir `SEED_PASSWORD`
+dans `.env`, relancer `docker compose up -d`, puis :
+
+```bash
+docker compose exec backend npm run seed
+```
+
+| Rôle         | Email                        |
+|--------------|------------------------------|
+| `ADMIN`      | `admin@cloudguard.test`       |
+| `TECHNICIAN` | `technicien@cloudguard.test`  |
+| `SUPERVISOR` | `superviseur@cloudguard.test` |
+
+Les trois comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcrypt. Le script
+est relançable sans créer de doublon et refuse de tourner en production. Toutes les données
+sont synthétiques (`src/database/seed-data.ts`).
+
 ## Commandes utiles
 
 ```bash
@@ -91,6 +111,7 @@ de la base n'a **pas de valeur par défaut** : l'API et Docker refusent de déma
 | `DB_NAME`        | nom de la base                               |
 | `DB_PORT`        | port PostgreSQL exposé sur la machine        |
 | `DB_SYNCHRONIZE` | `true` en dev : tables créées depuis les entités |
+| `SEED_PASSWORD`  | mot de passe des comptes de test (dev, voir plus haut) |
 | `BACKEND_PORT`   | port de l'API sur la machine                 |
 | `CORS_ORIGIN`    | URL du frontend autorisée par CORS           |
 
