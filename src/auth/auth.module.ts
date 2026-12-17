@@ -25,9 +25,7 @@ import { AuthService } from './auth.service.js';
           secret,
           signOptions: {
             algorithm: 'HS256',
-            expiresIn: Number(
-              config.get('JWT_EXPIRES_IN', DEFAULT_EXPIRES_IN),
-            ),
+            expiresIn: Number(config.get('JWT_EXPIRES_IN', DEFAULT_EXPIRES_IN)),
           },
         };
       },

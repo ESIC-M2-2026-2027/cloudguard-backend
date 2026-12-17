@@ -58,7 +58,7 @@ flowchart LR
 | POST | `/api/auth/logout` | public | TP1-07 |
 | GET  | `/api/auth/me` | authentifié | TP1-07 |
 | GET  | `/api/services` | authentifié | TP1-09 |
-| GET  | `/api/incidents` | authentifié (liste + filtres) | TP1-09 |
+| GET  | `/api/incidents` | authentifié (liste + filtres `statut`, `priorite`, `serviceId`) | TP1-09 |
 | POST | `/api/incidents` | authentifié | TP1-09 |
 
 Toute route métier appelée sans authentification répond **401**.
@@ -188,6 +188,9 @@ flowchart LR
   5. l'incident apparaît dans la liste.
 - **Erreurs** : champ manquant, priorité inconnue ou service inexistant → refus (400), rien
   n'est créé.
+- **Implémentation (TP1-09)** : `POST /api/incidents`. Les champs `statut`, déclarant et
+  affectation éventuellement envoyés par le client sont ignorés : c'est l'API qui les fixe.
+  L'incident et sa ligne d'historique sont écrits dans la même transaction.
 
 ### UC4 · Consulter la liste des incidents
 

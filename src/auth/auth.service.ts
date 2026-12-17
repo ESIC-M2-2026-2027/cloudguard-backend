@@ -69,5 +69,11 @@ export class AuthService {
 }
 
 function toProfil(u: Utilisateur): Profil {
-  return { id: u.id, nom: u.nom, prenom: u.prenom, email: u.email, role: u.role };
+  return {
+    id: u.id,
+    nom: u.nom,
+    prenom: u.prenom,
+    email: u.email,
+    role: u.role,
+  };
 }

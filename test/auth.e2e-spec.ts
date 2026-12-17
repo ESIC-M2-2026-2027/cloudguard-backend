@@ -77,8 +77,7 @@ describe('Authentification (e2e)', () => {
     expect(res.get('Set-Cookie')).toBeUndefined();
   });
 
-  it('login : 400 si un champ manque', () =>
-    login({ email }).expect(400));
+  it('login : 400 si un champ manque', () => login({ email }).expect(400));
 
   it('/me : 401 sans cookie', () =>
     request(app.getHttpServer()).get('/api/auth/me').expect(401));

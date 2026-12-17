@@ -86,7 +86,9 @@ describe('Persistance après redémarrage de l’API (e2e)', () => {
       .get('/api/auth/me')
       .set('Cookie', cookie!)
       .expect(200)
-      .expect((r) => expect(r.body).toMatchObject({ email, role: 'SUPERVISOR' }));
+      .expect((r) =>
+        expect(r.body).toMatchObject({ email, role: 'SUPERVISOR' }),
+      );
 
     // Et on peut toujours se connecter.
     await login().expect(200);
