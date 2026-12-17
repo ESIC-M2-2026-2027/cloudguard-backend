@@ -103,7 +103,37 @@ Pour rendre une nouvelle route accessible sans connexion, l'annoter avec `@Publi
 (`src/auth/public.decorator.ts`). Dans un contrôleur protégé, l'utilisateur connecté est
 dans `req.user` (`{ id, role }`).
 
-## Tests
+## Services et incidents
+
+Routes réservées aux utilisateurs connectés (tous rôles), sinon **401**. Toute donnée invalide
+donne **400** avec la liste des erreurs dans `message`.
+
+| Méthode | Route            | Description |
+|---------|------------------|-------------|
+| GET     | `/api/services`  | services surveillés `{ id, nom, description }`, triés par nom |
+| GET     | `/api/incidents` | incidents, plus récents d'abord ; filtres optionnels et combinables : `statut`, `priorite`, `serviceId` |
+| POST    | `/api/incidents` | déclare un incident → **201** |
+
+Corps de `POST /api/incidents` :
+
+```json
+{
+  "titre": "Paiements refusés",
+  "description": "La passerelle renvoie des erreurs 502.",
+  "priorite": "CRITICAL",
+  "serviceId": 20
+}
+```
+
+- `titre` (200 caractères max.) et `description` obligatoires ; `priorite` parmi `LOW`, `MEDIUM`,
+  `HIGH`, `CRITICAL` ; `serviceId` = l'`id` d'un service existant (voir `GET /api/services`,
+  les identifiants dépendent de votre base).
+- L'API fixe elle-même le **statut `OPEN`**, le **déclarant** (utilisateur connecté) et l'absence
+  d'affectation : ces champs, s'ils sont envoyés, sont ignorés. Une ligne d'historique
+  `CREATION` est enregistrée avec l'incident.
+- Exemple de filtre : `GET /api/incidents?statut=OPEN&priorite=CRITICAL&serviceId=20`.
+  Une valeur inconnue (`?priorite=URGENT`) donne 400.
+
 
 Tout lancer (lint, tests unitaires, tests end-to-end), à faire avant chaque Pull Request :
 
