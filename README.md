@@ -129,13 +129,22 @@ complète contre la vraie base, il faut donc :
 Ils ne laissent pas de traces : les tests du schéma tournent dans une transaction annulée, et
 ceux de l'authentification suppriment le compte de test qu'ils créent.
 
+Recette TP1-08 (connexion acceptée, refusée, persistance après redémarrage), après le seed :
+
+```bash
+./scripts/recette-tp1-08.sh
+```
+
+Le script **redémarre les conteneurs** (`docker compose down` puis `up -d`, sans `-v`) et
+demande confirmation avant. Rapport et captures : [docs/tests/recette-tp1-08.md](docs/tests/recette-tp1-08.md).
+
 ## Commandes utiles
 
 ```bash
 docker compose up -d                    # lancer en arrière-plan
 docker compose logs -f backend          # logs de l'API
 docker compose down                     # arrêter
-docker compose down -v                  # arrêter ET supprimer la base
+docker compose down -v                  # arrêter ET SUPPRIMER LA BASE (données perdues)
 docker compose exec backend npx nest g resource users   # générer un module
 docker compose exec db psql -U cloudguard cloudguard    # console SQL
 ```
@@ -144,8 +153,12 @@ Ajouter une dépendance :
 
 ```bash
 docker compose exec backend npm install <paquet>
-docker compose up --build -d backend
+docker compose up -d --build -V backend
 ```
+
+`-V` recrée le volume de `node_modules` à partir de la nouvelle image : sans lui, Docker garde
+l'ancien et la dépendance disparaît au prochain `docker compose down`. Même commande après avoir
+récupéré une branche qui modifie `package.json` (si l'API affiche `Cannot find module ...`).
 
 Toujours committer le `package-lock.json`.
 
