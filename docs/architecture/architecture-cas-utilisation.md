@@ -55,12 +55,22 @@ flowchart LR
 |---------|-------|-------|--------|
 | GET  | `/api/health` | public | TP1-05 |
 | POST | `/api/auth/login` | public | TP1-07 |
+| POST | `/api/auth/logout` | public | TP1-07 |
 | GET  | `/api/auth/me` | authentifié | TP1-07 |
 | GET  | `/api/services` | authentifié | TP1-09 |
 | GET  | `/api/incidents` | authentifié (liste + filtres) | TP1-09 |
 | POST | `/api/incidents` | authentifié | TP1-09 |
 
 Toute route métier appelée sans authentification répond **401**.
+
+**Session (TP1-07)** : à la connexion, l'API signe un jeton JWT (HS256, clé `JWT_SECRET` lue
+dans l'environnement, durée `JWT_EXPIRES_IN`) contenant uniquement l'identifiant et le rôle,
+et le dépose dans un cookie `cloudguard_session` **`HttpOnly`** (illisible par le JavaScript
+de la page, donc pas volable par XSS) et **`SameSite=Lax`** (pas envoyé par un formulaire
+d'un autre site, limite le CSRF). `Secure` est activé en production (`COOKIE_SECURE=true`).
+Un guard global protège **toutes** les routes ; seules celles marquées `@Public()`
+(`/health`, `/auth/login`, `/auth/logout`) en sont exemptées, donc une nouvelle route est
+protégée par défaut.
 
 ## 2. Acteurs
 
@@ -160,7 +170,7 @@ flowchart LR
 
 - **Acteur** : visiteur non authentifié.
 - **Scénario nominal** : le visiteur saisit son email et son mot de passe ; l'API vérifie le
-  mot de passe haché (RG11) et renvoie une session ou un jeton ; le frontend affiche la
+  mot de passe haché (RG11) et dépose un cookie de session ; le frontend affiche la
   liste des incidents.
 - **Erreur** : email inconnu ou mauvais mot de passe → refus (401), message générique sans
   préciser lequel des deux est faux.
