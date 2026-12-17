@@ -34,7 +34,7 @@ Puis lancer le backend :
 
 ```bash
 cd cloudguard-backend
-cp .env.example .env     # puis remplir DB_PASSWORD dans .env (obligatoire)
+cp .env.example .env     # puis remplir DB_PASSWORD et JWT_SECRET dans .env (obligatoires)
 docker compose up --build
 ```
 
@@ -76,6 +76,59 @@ Les trois comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcryp
 est relançable sans créer de doublon et refuse de tourner en production. Toutes les données
 sont synthétiques (`src/database/seed-data.ts`).
 
+## Authentification
+
+Toutes les routes exigent d'être connecté (sinon **401**), sauf `GET /api/health`,
+`POST /api/auth/login` et `POST /api/auth/logout`. La session est un jeton JWT signé, stocké
+dans un cookie `HttpOnly` / `SameSite=Lax` : le frontend n'y a jamais accès, il appelle l'API
+avec `credentials: "include"`.
+
+| Méthode | Route              | Réponse |
+|---------|--------------------|---------|
+| POST    | `/api/auth/login`  | 200 + cookie + profil ; 401 « Email ou mot de passe incorrect » ; 400 si champ manquant |
+| GET     | `/api/auth/me`     | 200 profil `{ id, nom, prenom, email, role }` ; 401 sans session valide |
+| POST    | `/api/auth/logout` | 204, efface le cookie |
+
+Tester avec curl (après le seed) :
+
+```bash
+curl -i -c cookies.txt -H 'Content-Type: application/json' \
+  -d '{"email":"admin@cloudguard.test","password":"<SEED_PASSWORD>"}' \
+  http://localhost:4000/api/auth/login
+curl -b cookies.txt http://localhost:4000/api/auth/me   # 200 + profil
+curl http://localhost:4000/api/auth/me                  # 401
+```
+
+Pour rendre une nouvelle route accessible sans connexion, l'annoter avec `@Public()`
+(`src/auth/public.decorator.ts`). Dans un contrôleur protégé, l'utilisateur connecté est
+dans `req.user` (`{ id, role }`).
+
+## Tests
+
+Tout lancer (lint, tests unitaires, tests end-to-end), à faire avant chaque Pull Request :
+
+```bash
+docker compose exec backend sh -c "npm run lint && npm test && npm run test:e2e"
+```
+
+Ou séparément :
+
+```bash
+docker compose exec backend npm run lint       # lint (oxlint)
+docker compose exec backend npm test           # tests unitaires (src/**/*.spec.ts)
+docker compose exec backend npm run test:e2e   # tests end-to-end (test/*.e2e-spec.ts)
+docker compose exec backend npm run test:cov   # tests unitaires + couverture
+```
+
+Les tests **unitaires** n'ont besoin de rien d'autre. Les tests **end-to-end** démarrent l'API
+complète contre la vraie base, il faut donc :
+
+- les conteneurs lancés (`docker compose up -d`), base comprise ;
+- `DB_PASSWORD` et `JWT_SECRET` remplis dans `.env` (sinon l'API refuse de démarrer).
+
+Ils ne laissent pas de traces : les tests du schéma tournent dans une transaction annulée, et
+ceux de l'authentification suppriment le compte de test qu'ils créent.
+
 ## Commandes utiles
 
 ```bash
@@ -83,9 +136,6 @@ docker compose up -d                    # lancer en arrière-plan
 docker compose logs -f backend          # logs de l'API
 docker compose down                     # arrêter
 docker compose down -v                  # arrêter ET supprimer la base
-docker compose exec backend npm test    # tests unitaires
-docker compose exec backend npm run test:e2e   # tests end-to-end
-docker compose exec backend npm run lint       # lint (oxlint)
 docker compose exec backend npx nest g resource users   # générer un module
 docker compose exec db psql -U cloudguard cloudguard    # console SQL
 ```
@@ -102,7 +152,8 @@ Toujours committer le `package-lock.json`.
 ## Variables d'environnement
 
 Elles sont dans `.env` (**non versionné**), copié depuis `.env.example`. Le mot de passe
-de la base n'a **pas de valeur par défaut** : l'API et Docker refusent de démarrer sans.
+de la base et `JWT_SECRET` n'ont **pas de valeur par défaut** : l'API et Docker refusent de
+démarrer sans.
 
 | Variable         | Rôle                                         |
 |------------------|----------------------------------------------|
@@ -114,6 +165,9 @@ de la base n'a **pas de valeur par défaut** : l'API et Docker refusent de déma
 | `SEED_PASSWORD`  | mot de passe des comptes de test (dev, voir plus haut) |
 | `BACKEND_PORT`   | port de l'API sur la machine                 |
 | `CORS_ORIGIN`    | URL du frontend autorisée par CORS           |
+| `JWT_SECRET`     | clé de signature des sessions, 32 caractères min. (**secret**, `openssl rand -base64 48`) |
+| `JWT_EXPIRES_IN` | durée d'une session en secondes (défaut 3600)  |
+| `COOKIE_SECURE`  | `true` en production : cookie envoyé en HTTPS uniquement |
 
 ## Documentation
 
