@@ -70,9 +70,10 @@ docker compose exec backend npm run seed
 |--------------|------------------------------|
 | `ADMIN`      | `admin@cloudguard.test`       |
 | `TECHNICIAN` | `technicien@cloudguard.test`  |
+| `TECHNICIAN` | `technicien2@cloudguard.test` |
 | `SUPERVISOR` | `superviseur@cloudguard.test` |
 
-Les trois comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcrypt. Le script
+Les quatre comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcrypt. Le script
 est relançable sans créer de doublon et refuse de tourner en production. Toutes les données
 sont synthétiques (`src/database/seed-data.ts`).
 
@@ -105,14 +106,19 @@ dans `req.user` (`{ id, role }`).
 
 ## Services et incidents
 
-Routes réservées aux utilisateurs connectés (tous rôles), sinon **401**. Toute donnée invalide
+Routes réservées aux utilisateurs connectés, sinon **401**. Droits par rôle : voir la
+[matrice des droits](docs/matrice-droits.md) (rôle non autorisé → **403**). Toute donnée invalide
 donne **400** avec la liste des erreurs dans `message`.
 
 | Méthode | Route            | Description |
 |---------|------------------|-------------|
 | GET     | `/api/services`  | services surveillés `{ id, nom, description }`, triés par nom |
 | GET     | `/api/incidents` | incidents, plus récents d'abord ; filtres optionnels et combinables : `statut`, `priorite`, `serviceId` |
-| POST    | `/api/incidents` | déclare un incident → **201** |
+| POST    | `/api/incidents` | déclare un incident → **201** ; **ADMIN** et **TECHNICIAN** uniquement (SUPERVISOR → 403) |
+| GET     | `/api/incidents/:id` | fiche : l'incident, son `historique` et les `actions` permises à l'utilisateur connecté ; **404** si inconnu |
+| GET     | `/api/incidents/:id/history` | historique seul (plus ancien d'abord) ; **404** si inconnu |
+| PATCH   | `/api/incidents/:id` | change le statut, la priorité ou l'affectation, selon le rôle (voir ci-dessous) |
+| GET     | `/api/techniciens` | techniciens `{ id, nom, prenom }` pour l'affectation ; **ADMIN** uniquement, sinon 403 |
 
 Corps de `POST /api/incidents` :
 
@@ -133,6 +139,33 @@ Corps de `POST /api/incidents` :
   `CREATION` est enregistrée avec l'incident.
 - Exemple de filtre : `GET /api/incidents?statut=OPEN&priorite=CRITICAL&serviceId=20`.
   Une valeur inconnue (`?priorite=URGENT`) donne 400.
+
+### Modifier un incident (TP2-02)
+
+Règles tirées de la [matrice des droits](docs/matrice-droits.md) (TP2-01).
+
+Corps de `PATCH /api/incidents/:id`, au moins un champ (les autres, comme `titre`, sont ignorés) :
+
+```json
+{ "statut": "IN_PROGRESS", "priorite": "HIGH", "assigned_to": 2 }
+```
+
+| Modification | ADMIN | TECHNICIAN | SUPERVISOR |
+|--------------|:-----:|:----------:|:----------:|
+| `assigned_to` (id du technicien ; `null` pour désaffecter) | ✅ | ❌ | ❌ |
+| `priorite` | ✅ | ❌ | ❌ |
+| `statut` | ✅ | ✅ si l'incident **lui est affecté** | ❌ |
+
+- Rôle non autorisé → **403** « Action non autorisée pour votre rôle ». Le contrôle est fait
+  par l'API (`src/incidents/incident-regles.ts`), pas seulement par l'interface.
+- Cycle **`OPEN` → `IN_PROGRESS` → `RESOLVED`**, une étape à la fois, sinon **400**. Un
+  incident doit être affecté pour passer `IN_PROGRESS` et le rester ; au passage à
+  `RESOLVED`, `dateResolution` est renseignée. Un incident résolu n'est plus modifiable.
+- On n'affecte qu'à un technicien (`assigned_to` d'un autre rôle ou inconnu → 400).
+- Chaque champ modifié écrit une ligne d'historique (`AFFECTATION`, `CHANGEMENT_PRIORITE`,
+  `CHANGEMENT_STATUT`) avec son auteur, dans la même transaction.
+
+## Tests
 
 
 Tout lancer (lint, tests unitaires, tests end-to-end), à faire avant chaque Pull Request :
@@ -157,7 +190,7 @@ complète contre la vraie base, il faut donc :
 - `DB_PASSWORD` et `JWT_SECRET` remplis dans `.env` (sinon l'API refuse de démarrer).
 
 Ils ne laissent pas de traces : les tests du schéma tournent dans une transaction annulée, et
-ceux de l'authentification suppriment le compte de test qu'ils créent.
+les autres suppriment les comptes, services et incidents de test qu'ils créent.
 
 Recette TP1-08 (connexion acceptée, refusée, persistance après redémarrage), après le seed :
 

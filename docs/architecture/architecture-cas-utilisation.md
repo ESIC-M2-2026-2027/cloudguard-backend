@@ -79,8 +79,8 @@ protégée par défaut.
 | **Visiteur non authentifié** | Personne qui arrive sur l'application sans être connectée. Elle ne peut que se connecter. |
 | **Utilisateur authentifié** | Acteur abstrait : tout utilisateur connecté, quel que soit son rôle. ADMIN, TECHNICIAN et SUPERVISOR en héritent. |
 | **TECHNICIAN** | Technicien : traite les incidents qui lui sont affectés. |
-| **SUPERVISOR** | Superviseur : pilote le traitement, affecte les incidents et fixe les priorités. |
-| **ADMIN** | Administrateur : gère les comptes et la liste des services. |
+| **SUPERVISOR** | Superviseur : consulte les incidents et les indicateurs, en lecture seule. |
+| **ADMIN** | Administrateur : gère les affectations et les priorités, pilote l'ensemble des incidents, gère les comptes et les services. |
 
 ## 3. Cas d'utilisation « créer et suivre un incident »
 
@@ -112,16 +112,21 @@ flowchart LR
         UC9(["Gérer les services"])
         UC10(["Gérer les utilisateurs"])
         UC11(["Enregistrer une ligne<br/>d'historique"])
+        UC12(["Consulter les indicateurs"])
     end
 
     V --- UC1
     U --- UC2
-    U --- UC3
+    T --- UC3
+    A --- UC3
     U --- UC4
     U --- UC5
     T --- UC6
-    S --- UC7
-    S --- UC8
+    A --- UC6
+    A --- UC7
+    A --- UC8
+    S --- UC12
+    A --- UC12
     A --- UC9
     A --- UC10
 
@@ -139,30 +144,22 @@ flowchart LR
 | UC2 Consulter son profil | ✅ TP1-07 (`/api/auth/me`) | |
 | UC3 Déclarer un incident | ✅ TP1-09 / TP1-10 | |
 | UC4 Consulter la liste des incidents | ✅ TP1-09 / TP1-10 | |
-| UC5 Consulter le détail et l'historique | | ✅ |
-| UC6 Mettre à jour le statut | | ✅ |
-| UC7 Affecter un incident | | ✅ |
-| UC8 Modifier la priorité | | ✅ |
+| UC5 Consulter le détail et l'historique | | ✅ TP2-02 |
+| UC6 Mettre à jour le statut | | ✅ TP2-02 |
+| UC7 Affecter un incident | | ✅ TP2-02 |
+| UC8 Modifier la priorité | | ✅ TP2-02 |
 | UC9 Gérer les services | données de test (TP1-06) | ✅ |
 | UC10 Gérer les utilisateurs | comptes de test (TP1-06) | ✅ |
-| UC11 Enregistrer une ligne d'historique | | ✅ |
+| UC11 Enregistrer une ligne d'historique | ligne `CREATION` (TP1-09) | ✅ TP2-02 |
+| UC12 Consulter les indicateurs | | ✅ TP2-04 |
 
 ## 4. Droits par rôle
 
-> **Proposition v1, à valider par l'équipe.** Aucun ticket ne fixe encore les droits exacts
-> de chaque rôle ; cette répartition servira de base aux contrôles d'accès de l'API.
-
-| Cas d'utilisation | Visiteur | TECHNICIAN | SUPERVISOR | ADMIN |
-|-------------------|:--------:|:----------:|:----------:|:-----:|
-| Se connecter | ✅ | ✅ | ✅ | ✅ |
-| Consulter son profil | ❌ | ✅ | ✅ | ✅ |
-| Déclarer un incident | ❌ | ✅ | ✅ | ✅ |
-| Consulter la liste / le détail des incidents | ❌ | ✅ | ✅ | ✅ |
-| Mettre à jour le statut d'un incident | ❌ | ✅ (incidents qui lui sont affectés) | ❌ | ❌ |
-| Affecter un incident à un technicien | ❌ | ❌ | ✅ | ❌ |
-| Modifier la priorité | ❌ | ❌ | ✅ | ❌ |
-| Gérer les services | ❌ | ❌ | ❌ | ✅ |
-| Gérer les utilisateurs | ❌ | ❌ | ❌ | ✅ |
+Les droits de chaque rôle sont fixés par la **[matrice des droits](../matrice-droits.md)**
+(TP2-01), qui remplace la proposition v1 de cette section. En résumé : l'ADMIN affecte et
+change la priorité, le TECHNICIAN fait avancer le statut des incidents **qui lui sont
+affectés**, le SUPERVISOR consulte (incidents et indicateurs) sans rien créer ni modifier.
+Les contrôles sont faits par l'API (403), pas seulement par l'interface.
 
 ## 5. Description des cas principaux
 
@@ -177,7 +174,7 @@ flowchart LR
 
 ### UC3 · Déclarer un incident
 
-- **Acteur** : utilisateur authentifié (tout rôle).
+- **Acteurs** : ADMIN, TECHNICIAN (matrice des droits ; SUPERVISOR → 403).
 - **Précondition** : être connecté (sinon 401).
 - **Scénario nominal** :
   1. l'utilisateur ouvre le formulaire et saisit titre, description, priorité et service ;
@@ -201,7 +198,9 @@ flowchart LR
 
 ### UC6 · Mettre à jour le statut d'un incident affecté
 
-- **Acteur** : TECHNICIAN.
+- **Acteurs** : TECHNICIAN (seulement les incidents qui lui sont affectés, sinon 403), ADMIN.
+- **Implémentation (TP2-02)** : `PATCH /api/incidents/:id` avec `{ "statut": … }` ; affectation
+  (UC7, `assigned_to`) et priorité (UC8, `priorite`) par la même route, ADMIN uniquement.
 - **Scénario nominal** : le technicien fait passer un incident qui lui est affecté de `OPEN` à
   `IN_PROGRESS`, puis à `RESOLVED` ; la date de résolution est renseignée au passage à
   `RESOLVED` (RG7) ; chaque changement crée une ligne d'historique (UC11).
