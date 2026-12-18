@@ -59,7 +59,7 @@ automatiquement.
 ## Données de test
 
 Les 4 tables (`utilisateur`, `service`, `incident`, `historique`) sont créées au démarrage
-de l'API en dev. Pour ajouter des services et des comptes fictifs, remplir `SEED_PASSWORD`
+de l'API en dev. Pour ajouter des services, comptes et incidents fictifs, remplir `SEED_PASSWORD`
 dans `.env`, relancer `docker compose up -d`, puis :
 
 ```bash
@@ -73,9 +73,60 @@ docker compose exec backend npm run seed
 | `TECHNICIAN` | `technicien2@cloudguard.test` |
 | `SUPERVISOR` | `superviseur@cloudguard.test` |
 
-Les quatre comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcrypt. Le script
-est relançable sans créer de doublon et refuse de tourner en production. Toutes les données
-sont synthétiques (`src/database/seed-data.ts`).
+Six autres comptes (1 `ADMIN`, 4 `TECHNICIAN`, 1 `SUPERVISOR`) servent à répartir les
+incidents. Tous ont le mot de passe `SEED_PASSWORD`, haché en base avec bcrypt. Le script
+est relançable sans créer de doublon et refuse de tourner en production.
+
+### Jeu de données synthétiques (TP2-05)
+
+Toutes les données sont inventées : aucune personne, entreprise ou adresse réelle.
+
+| Donnée | Quantité | Détail |
+|--------|---------:|--------|
+| Services | 8 | liste fixe (`src/database/seed-data.ts`) |
+| Utilisateurs | 10 | 2 `ADMIN`, 6 `TECHNICIAN`, 2 `SUPERVISOR` |
+| Incidents | 120 | du 22/09/2026 au 17/12/2026 |
+| Lignes d'historique | 467 | création, affectations, changements de priorité et de statut |
+
+| Incidents | `OPEN` | `IN_PROGRESS` | `RESOLVED` | Total |
+|-----------|-------:|--------------:|-----------:|------:|
+| `CRITICAL` | 1 | 2 | 14 | 17 |
+| `HIGH` | 0 | 1 | 25 | 26 |
+| `MEDIUM` | 6 | 6 | 34 | 46 |
+| `LOW` | 4 | 1 | 26 | 31 |
+| **Total** | 11 | 10 | 99 | 120 |
+
+**Reproductible.** `src/database/jeu-synthetique.ts` utilise une graine fixe (`GRAINE = 2026`)
+et une date de référence fixe (`DATE_REFERENCE`, 18/12/2026) : chaque lancement donne exactement
+les mêmes incidents, sur toutes les machines. Seuls les identifiants changent. Modifier ces
+constantes donne un autre jeu ; les tableaux ci-dessus sont alors à mettre à jour.
+
+**Réaliste.** La priorité dépend du problème, et les délais dépendent de la priorité (un incident
+critique est résolu en quelques heures, un incident mineur en plusieurs jours). Les créations ont
+surtout lieu en semaine et en journée. Chaque incident suit les règles de l'API : déclaré par un
+`ADMIN` ou un `TECHNICIAN`, affecté par un `ADMIN`, traité par le technicien affecté. Ces
+proportions sont des hypothèses, pas des mesures réelles.
+
+**Relancer le seed remet le jeu à zéro** : les incidents dont la description finit par un repère
+`[SYN-0001]` sont supprimés puis recréés, avec leurs modifications. Les incidents saisis dans
+l'application ne sont pas touchés.
+
+**Contrôle qualité.** Le seed vérifie le jeu avant de l'insérer et n'insère rien s'il
+trouve une anomalie. Pour contrôler à tout moment le contenu réel de la base (lecture seule) :
+
+```bash
+docker compose exec backend npm run seed:check
+```
+
+| Contrôle | Règle |
+|----------|-------|
+| Doublons | nom de service et email uniques ; pas deux incidents de même titre, service et jour |
+| Valeurs autorisées | rôle, priorité et statut dans les listes du [modèle de données](docs/database/mcd-mld.md) |
+| Dates | `date_resolution` ≥ `date_creation`, présente seulement si `RESOLVED` ; aucune date future |
+| Rôles | déclarant `ADMIN` ou `TECHNICIAN` ; incident affecté à un `TECHNICIAN`, obligatoire dès `IN_PROGRESS` |
+| Historique | commence par `CREATION`, dans l'ordre, sans saut de statut, et mène au statut actuel |
+
+La commande affiche la répartition et les anomalies, et échoue (code 1) s'il y en a.
 
 ## Authentification
 

@@ -24,6 +24,18 @@ export const SERVICES: { nom: string; description: string }[] = [
     nom: 'Passerelle Paiement',
     description: 'Échanges avec les prestataires de paiement',
   },
+  {
+    nom: 'Catalogue Produits',
+    description: 'Fiches produits, prix et stocks affichés aux clients',
+  },
+  {
+    nom: 'Notifications',
+    description: 'Envoi des emails et SMS de suivi aux clients',
+  },
+  {
+    nom: 'Espace Client',
+    description: 'Compte client, factures et historique des achats',
+  },
 ];
 
 // Un compte de test par rôle, plus un 2e technicien (TP2-02 : un technicien ne peut pas
@@ -56,6 +68,43 @@ export const COMPTES: {
     nom: 'Superviseur',
     prenom: 'Sarah',
     email: 'superviseur@cloudguard.test',
+    role: 'SUPERVISOR',
+  },
+  // Comptes supplémentaires (TP2-05) : les incidents sont répartis entre plusieurs personnes.
+  {
+    nom: 'Exemple',
+    prenom: 'Nadia',
+    email: 'nadia.exemple@cloudguard.test',
+    role: 'ADMIN',
+  },
+  {
+    nom: 'Modèle',
+    prenom: 'Karim',
+    email: 'karim.modele@cloudguard.test',
+    role: 'TECHNICIAN',
+  },
+  {
+    nom: 'Fictive',
+    prenom: 'Julie',
+    email: 'julie.fictive@cloudguard.test',
+    role: 'TECHNICIAN',
+  },
+  {
+    nom: 'Démo',
+    prenom: 'Hugo',
+    email: 'hugo.demo@cloudguard.test',
+    role: 'TECHNICIAN',
+  },
+  {
+    nom: 'Essai',
+    prenom: 'Inès',
+    email: 'ines.essai@cloudguard.test',
+    role: 'TECHNICIAN',
+  },
+  {
+    nom: 'Témoin',
+    prenom: 'Marc',
+    email: 'marc.temoin@cloudguard.test',
     role: 'SUPERVISOR',
   },
 ];
