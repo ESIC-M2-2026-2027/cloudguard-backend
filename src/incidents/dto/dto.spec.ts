@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateIncidentDto } from './create-incident.dto.js';
 import { ListIncidentsQuery } from './list-incidents.query.js';
+import { UpdateIncidentDto } from './update-incident.dto.js';
 
 const erreurs = async <T extends object>(cls: new () => T, plain: object) => {
   const result = await validate(plainToInstance(cls, plain), {
@@ -75,5 +76,26 @@ describe('ListIncidentsQuery', () => {
     [{ serviceId: 'abc' }, 'serviceId'],
   ])('refuse le filtre %o', async (filtre, propriete) => {
     expect(await erreurs(ListIncidentsQuery, filtre)).toContain(propriete);
+  });
+});
+
+describe('UpdateIncidentDto', () => {
+  it.each([
+    [{}],
+    [{ statut: 'IN_PROGRESS' }],
+    [{ priorite: 'CRITICAL' }],
+    [{ assigned_to: 2 }],
+    [{ assigned_to: null }],
+  ])('accepte %o', async (corps) => {
+    expect(await erreurs(UpdateIncidentDto, corps)).toEqual([]);
+  });
+
+  it.each([
+    [{ statut: 'CLOSED' }, 'statut'],
+    [{ priorite: 'URGENT' }, 'priorite'],
+    [{ assigned_to: 'abc' }, 'assigned_to'],
+    [{ assigned_to: 0 }, 'assigned_to'],
+  ])('refuse %o', async (corps, propriete) => {
+    expect(await erreurs(UpdateIncidentDto, corps)).toContain(propriete);
   });
 });

@@ -26,7 +26,8 @@ export const SERVICES: { nom: string; description: string }[] = [
   },
 ];
 
-// Un compte de test par rôle. Le mot de passe vient de SEED_PASSWORD (.env).
+// Un compte de test par rôle, plus un 2e technicien (TP2-02 : un technicien ne peut pas
+// modifier l'incident d'un autre). Le mot de passe vient de SEED_PASSWORD (.env).
 export const COMPTES: {
   nom: string;
   prenom: string;
@@ -43,6 +44,12 @@ export const COMPTES: {
     nom: 'Technicien',
     prenom: 'Thomas',
     email: 'technicien@cloudguard.test',
+    role: 'TECHNICIAN',
+  },
+  {
+    nom: 'Technicienne',
+    prenom: 'Léa',
+    email: 'technicien2@cloudguard.test',
     role: 'TECHNICIAN',
   },
   {
