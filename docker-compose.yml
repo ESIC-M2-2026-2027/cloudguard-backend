@@ -31,7 +31,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD dans .env}
       DB_NAME: ${DB_NAME:-cloudguard}
       DB_SYNCHRONIZE: ${DB_SYNCHRONIZE:-true}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET dans .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-3600}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "${BACKEND_PORT:-4000}:4000"
     volumes:

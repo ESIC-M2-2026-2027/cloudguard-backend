@@ -3,6 +3,7 @@
 Ticket : **TP1-02 · MCD et MLD v1**.
 Ce document est la référence pour la création des tables (ticket TP1-06) :
 **le MLD doit correspondre exactement aux tables créées en base.**
+Les tables sont définies par les entités TypeORM de `src/database/entities/`.
 Toute modification du schéma passe par une mise à jour de ce fichier dans la même Pull Request.
 
 Les diagrammes sont écrits en [Mermaid](https://mermaid.js.org/) : GitHub les affiche
@@ -139,7 +140,7 @@ Types PostgreSQL. **Oblig.** = `NOT NULL`.
 | prenom         | `varchar(100)` | oui    | |
 | email          | `varchar(255)` | oui    | UNIQUE (RG11) |
 | role           | `varchar(20)`  | oui    | CHECK dans (`ADMIN`, `TECHNICIAN`, `SUPERVISOR`) (RG10) |
-| mot_de_passe   | `varchar(255)` | oui    | hash bcrypt/argon2, jamais en clair (RG11) |
+| mot_de_passe   | `varchar(255)` | oui    | hash bcrypt, jamais en clair (RG11) |
 
 ### service
 
