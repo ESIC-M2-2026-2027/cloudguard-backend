@@ -1,6 +1,7 @@
-# Modèle de données CloudGuard — MCD et MLD v1
+# Modèle de données CloudGuard — MCD et MLD v2
 
-Ticket : **TP1-02 · MCD et MLD v1**.
+Tickets : **TP1-02 · MCD et MLD v1**, mis à jour en **TP2-09** selon la base réelle (voir
+[Historique des versions](#6-historique-des-versions)).
 Ce document est la référence pour la création des tables (ticket TP1-06) :
 **le MLD doit correspondre exactement aux tables créées en base.**
 Les tables sont définies par les entités TypeORM de `src/database/entities/`.
@@ -16,6 +17,7 @@ directement, et on les modifie comme du texte.
 3. [MLD](#3-mld)
 4. [Dictionnaire de données](#4-dictionnaire-de-données)
 5. [Passage du MCD au MLD](#5-passage-du-mcd-au-mld)
+6. [Historique des versions](#6-historique-des-versions)
 
 ## 1. Règles de gestion
 
@@ -33,6 +35,13 @@ directement, et on les modifie comme du texte.
 | RG10 | Rôles autorisés : **`ADMIN`, `TECHNICIAN`, `SUPERVISOR`** (acteurs définis en TP1-03). |
 | RG11 | L'email d'un utilisateur est **unique**. Le mot de passe est stocké **haché**, jamais en clair (TP1-07). |
 | RG12 | Le nom d'un service est **unique**. |
+| RG13 | Le statut suit un cycle **strictement séquentiel** : `OPEN` → `IN_PROGRESS` → `RESOLVED`. Aucune étape ne peut être sautée ni annulée (TP2-02). |
+| RG14 | Un incident `RESOLVED` est **clos** : il ne peut plus être modifié (statut, priorité, affectation). |
+| RG15 | Un incident ne peut passer `IN_PROGRESS` que s'il est **affecté** ; un incident en cours reste affecté. |
+| RG16 | Un incident ne peut être affecté qu'à un utilisateur de rôle **`TECHNICIAN`**. |
+
+RG13 à RG16 sont appliquées par l'API (`src/incidents/incident-regles.ts`), pas par des
+contraintes de la base. Les droits par rôle sont dans [la matrice des droits](../matrice-droits.md).
 
 ## 2. MCD (Merise)
 
@@ -139,8 +148,8 @@ Types PostgreSQL. **Oblig.** = `NOT NULL`.
 | nom            | `varchar(100)` | oui    | |
 | prenom         | `varchar(100)` | oui    | |
 | email          | `varchar(255)` | oui    | UNIQUE (RG11) |
-| role           | `varchar(20)`  | oui    | CHECK dans (`ADMIN`, `TECHNICIAN`, `SUPERVISOR`) (RG10) |
-| mot_de_passe   | `varchar(255)` | oui    | hash bcrypt, jamais en clair (RG11) |
+| role           | `varchar(20)`  | oui    | CHECK `ck_utilisateur_role` dans (`ADMIN`, `TECHNICIAN`, `SUPERVISOR`) (RG10) |
+| mot_de_passe   | `varchar(255)` | oui    | hash bcrypt, jamais en clair (RG11) ; jamais renvoyé par l'API (`select: false`) |
 
 ### service
 
@@ -157,10 +166,10 @@ Types PostgreSQL. **Oblig.** = `NOT NULL`.
 | id_incident      | `integer`      | oui    | PK, auto-incrémenté |
 | titre            | `varchar(200)` | oui    | |
 | description      | `text`         | oui    | |
-| priorite         | `varchar(10)`  | oui    | CHECK dans (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) (RG5) |
-| statut           | `varchar(15)`  | oui    | CHECK dans (`OPEN`, `IN_PROGRESS`, `RESOLVED`), défaut `OPEN` (RG4, RG6) |
+| priorite         | `varchar(10)`  | oui    | CHECK `ck_incident_priorite` dans (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) (RG5) |
+| statut           | `varchar(15)`  | oui    | CHECK `ck_incident_statut` dans (`OPEN`, `IN_PROGRESS`, `RESOLVED`), défaut `OPEN` (RG4, RG6) |
 | date_creation    | `timestamptz`  | oui    | défaut `now()` |
-| date_resolution  | `timestamptz`  | non    | renseignée au passage à `RESOLVED` (RG7) |
+| date_resolution  | `timestamptz`  | non    | renseignée par l'API au passage à `RESOLVED` (RG7) ; pas de contrainte en base |
 | date_mise_a_jour | `timestamptz`  | oui    | défaut `now()`, mise à jour à chaque modification (RG7) |
 | cree_id          | `integer`      | oui    | FK → `utilisateur.id_utilisateur` (RG1) |
 | affecte_id       | `integer`      | **non**| FK → `utilisateur.id_utilisateur` (RG2) |
@@ -171,12 +180,21 @@ Types PostgreSQL. **Oblig.** = `NOT NULL`.
 | Colonne         | Type          | Oblig. | Contrainte |
 |-----------------|---------------|--------|------------|
 | id_historique   | `integer`     | oui    | PK, auto-incrémenté |
-| action          | `varchar(50)` | oui    | ex. `CREATION`, `CHANGEMENT_STATUT`, `AFFECTATION` |
+| action          | `varchar(50)` | oui    | `CREATION`, `AFFECTATION`, `CHANGEMENT_PRIORITE` ou `CHANGEMENT_STATUT` (valeurs écrites par l'API, pas de CHECK en base) |
 | date            | `timestamptz` | oui    | défaut `now()` |
-| ancienne_valeur | `text`        | non    | vide pour une création |
-| nouvelle_valeur | `text`        | non    | |
+| ancienne_valeur | `text`        | non    | vide pour une création, voir le format ci-dessous |
+| nouvelle_valeur | `text`        | non    | voir le format ci-dessous |
 | id_incident     | `integer`     | oui    | FK → `incident.id_incident` (RG8) |
 | change_par_id   | `integer`     | oui    | FK → `utilisateur.id_utilisateur` (RG9) |
+
+**Contenu de `ancienne_valeur` / `nouvelle_valeur` selon l'action** (valeurs réelles écrites par l'API) :
+
+| action | ancienne_valeur | nouvelle_valeur | Écrite par |
+|---|---|---|---|
+| `CREATION` | vide | `OPEN` | `POST /api/incidents` (TP1-09) |
+| `AFFECTATION` | technicien précédent, « Prénom Nom » (vide si aucun) | nouveau technicien, « Prénom Nom » (vide si désaffecté) | `PATCH /api/incidents/:id` (TP2-02) |
+| `CHANGEMENT_PRIORITE` | ancienne priorité, ex. `MEDIUM` | nouvelle priorité, ex. `HIGH` | `PATCH /api/incidents/:id` |
+| `CHANGEMENT_STATUT` | ancien statut, ex. `IN_PROGRESS` | nouveau statut, ex. `RESOLVED` | `PATCH /api/incidents/:id` |
 
 ## 5. Passage du MCD au MLD
 
@@ -191,3 +209,11 @@ Aucune association n'est N — N, donc aucune table d'association n'est nécessa
 | concerner    | `incident.id_service` → `service`               | non (1,1) |
 | posséder     | `historique.id_incident` → `incident`           | non (1,1) |
 | renseigner   | `historique.change_par_id` → `utilisateur`      | non (1,1) |
+
+## 6. Historique des versions
+
+| Version | Ticket | Changements |
+|---|---|---|
+| v1 | TP1-02 | MCD, MLD et dictionnaire de données initiaux ; tables créées par les entités TypeORM (TP1-06). |
+| v2 | TP2-09 | Vérification contre la base réelle (`\d` sur chaque table) : tables, colonnes, types, clés et contraintes **identiques** au MLD v1. Ajouts : règles RG13 à RG16 du cycle de vie (TP2-02), noms des contraintes CHECK, liste exacte des 4 valeurs de `historique.action` et format des valeurs par action, précision que RG7 et RG13 à RG16 sont appliquées par l'API et non par la base. |
+
