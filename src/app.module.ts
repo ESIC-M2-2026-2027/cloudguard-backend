@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { IncidentsModule } from './incidents/incidents.module.js';
 import { ServicesModule } from './services/services.module.js';
+import { StatsModule } from './stats/stats.module.js';
 import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
 
 @Module({
@@ -35,6 +36,7 @@ import { UtilisateursModule } from './utilisateurs/utilisateurs.module.js';
     ServicesModule,
     IncidentsModule,
     UtilisateursModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
