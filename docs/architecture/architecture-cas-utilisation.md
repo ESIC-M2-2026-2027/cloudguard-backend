@@ -4,7 +4,8 @@ Ticket : **TP1-03 · Schéma frontend → API → base + cas d'utilisation**.
 
 Les diagrammes sont écrits en [Mermaid](https://mermaid.js.org/) : GitHub les affiche
 directement, et on les modifie comme du texte. Le modèle de données est décrit dans
-[docs/database/mcd-mld.md](../database/mcd-mld.md).
+[docs/database/mcd-mld.md](../database/mcd-mld.md), le diagramme de classes et les diagrammes
+de séquence (TP2-09) dans [diagrammes-uml.md](diagrammes-uml.md).
 
 ## Sommaire
 
