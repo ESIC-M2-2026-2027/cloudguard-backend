@@ -77,6 +77,45 @@ Les quatre comptes ont le mot de passe `SEED_PASSWORD`, haché en base avec bcry
 est relançable sans créer de doublon et refuse de tourner en production. Toutes les données
 sont synthétiques (`src/database/seed-data.ts`).
 
+### Données de démonstration (TP3)
+
+`npm run seed:demo` ajoute, **après** le seed ci-dessus, 40 incidents fictifs avec leur
+historique (`src/database/seed-demo-data.ts`), répartis sur les 45 derniers jours.
+
+Avec les images de production, depuis la VM (tables, comptes et incidents en une commande ;
+`SEED_PASSWORD` doit être rempli dans `.env`) :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml build backend
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm \
+  -e NODE_ENV=development -e DB_SYNCHRONIZE=true \
+  backend sh -c "npm run seed && npm run seed:demo"
+```
+
+Les deux `-e` ne valent que pour ce conteneur ponctuel : les seeds refusent de tourner avec
+`NODE_ENV=production`, et `DB_SYNCHRONIZE=true` crée les tables si la base est vide.
+
+En développement, conteneurs lancés :
+
+```bash
+docker compose exec backend sh -c "npm run seed && npm run seed:demo"
+```
+
+Résultat : `Démo : 40 incidents ajoutés, 0 déjà présents.` Le script est relançable : il
+n'ajoute que les incidents absents, reconnus à la référence `DEMO-xx` de leur description, et
+ne touche pas à ceux qui ont été modifiés dans l'application. Les dates sont calculées au
+premier chargement. `npm run seed`, lui, remet les mots de passe des comptes de test à
+`SEED_PASSWORD`.
+
+Sur une base sans autre incident, le tableau de bord (ADMIN ou SUPERVISOR) affiche :
+
+| Indicateur | Valeur |
+|------------|--------|
+| Total | 40 |
+| Statuts | 10 ouverts, 8 en cours, 22 résolus |
+| Priorités | 7 critiques, 12 hautes, 13 moyennes, 8 basses |
+| Critiques non résolus | 3 |
+
 ## Authentification
 
 Toutes les routes exigent d'être connecté (sinon **401**), sauf `GET /api/health`,
