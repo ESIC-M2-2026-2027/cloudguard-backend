@@ -313,6 +313,17 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 Image multi-étapes, utilisateur non-root, base non exposée, `DB_SYNCHRONIZE=false`
 (utiliser des migrations).
 
+**Ports** : l'API écoute sur **4000** (`PORT`) ; l'énoncé du TP3 cite 8080, le port de Spring Boot
+(référence de l'enseignant). De même, le frontend écoute sur 3000 et non 5173 (Vite).
+
+Construire et lancer l'image seule (`.env` complété par `DB_HOST`, l'adresse de PostgreSQL vue du
+conteneur) :
+
+```bash
+docker build --platform linux/amd64 -t cloudguard-backend .
+docker run --rm -p 4000:4000 --env-file .env -e DB_HOST=<hôte> cloudguard-backend
+```
+
 ## Contribuer
 
 Voir [CONTRIBUTING.md](CONTRIBUTING.md) : branches `feature/*`, Pull Request obligatoire
