@@ -32,9 +32,8 @@ flowchart LR
         db[("<b>Base de données</b><br/>PostgreSQL 17<br/>:5432<br/>volume pgdata")]
     end
 
-    user -- "HTTP<br/>pages web" --> next
-    user -- "HTTP JSON<br/>appels depuis le navigateur<br/>(NEXT_PUBLIC_API_URL)" --> api
-    next -- "HTTP JSON<br/>Server Components<br/>(API_URL_INTERNAL)" --> api
+    user -- "HTTP<br/>pages web et /api<br/>(même origine)" --> next
+    next -- "HTTP JSON<br/>relais de /api<br/>(API_PROXY_TARGET)" --> api
     api -- "SQL via TypeORM<br/>(DB_HOST, DB_PASSWORD…)" --> db
 ```
 
@@ -46,6 +45,8 @@ flowchart LR
 
 **Principes :**
 - Le frontend **ne parle jamais directement à la base** : tout passe par l'API.
+- Le **navigateur n'appelle que le frontend** : le serveur Next relaie `/api/*` vers l'API
+  (`src/proxy.ts`, TP3-03). Tout est sur la même origine, donc CORS n'intervient pas.
 - Les **secrets** (mot de passe de la base, clé de signature des jetons) sont uniquement
   dans des variables d'environnement (`.env`, non versionné).
 - Seule l'API connaît le schéma de la base.

@@ -18,8 +18,9 @@ texte. Le modèle de données (MCD, MLD, dictionnaire) est dans
 
 ## Conventions communes aux séquences
 
-- Le **navigateur** appelle directement l'API (`NEXT_PUBLIC_API_URL`) avec le cookie de session
-  `cloudguard_session` (`HttpOnly`), voir [l'architecture](architecture-cas-utilisation.md).
+- Le **navigateur** appelle `/api` sur le frontend, qui relaie vers l'API (`API_PROXY_TARGET`) avec
+  le cookie de session `cloudguard_session` (`HttpOnly`), voir
+  [l'architecture](architecture-cas-utilisation.md). Ce relais n'est pas répété dans les schémas.
 - Chaque requête passe d'abord par deux **guards globaux** de NestJS :
   `AuthGuard` (cookie absent ou jeton invalide → **401**), puis `RolesGuard` (rôle non prévu par
   `@Roles(...)` → **403**). Une route est donc protégée par défaut.
