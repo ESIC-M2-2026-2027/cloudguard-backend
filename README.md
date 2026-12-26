@@ -66,6 +66,17 @@ dans `.env`, relancer `docker compose up -d`, puis :
 docker compose exec backend npm run seed
 ```
 
+Avec les images de production (démo sur la VM), utiliser un conteneur ponctuel, qui crée aussi
+les tables si la base est vide :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm \
+  -e NODE_ENV=development -e DB_SYNCHRONIZE=true backend npm run seed
+```
+
+Les deux `-e` ne valent que pour ce conteneur : le seed refuse de tourner avec
+`NODE_ENV=production`, et l'API garde `DB_SYNCHRONIZE=false`.
+
 | Rôle         | Email                        |
 |--------------|------------------------------|
 | `ADMIN`      | `admin@cloudguard.test`       |

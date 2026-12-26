@@ -182,15 +182,17 @@ describe('Services et incidents (e2e)', () => {
     });
 
     it('400 : service inexistant, rien n’est créé', async () => {
-      const [{ count: avant }] = await db.query(
-        `SELECT count(*) FROM incident`,
-      );
+      // Seulement les incidents de notre compte : les autres fichiers de test en créent en parallèle.
+      const compter = async () =>
+        (
+          await db.query(`SELECT count(*) FROM incident WHERE cree_id = $1`, [
+            utilisateurId,
+          ])
+        )[0].count;
+      const avant = await compter();
       const res = await creer({ ...valide(), serviceId: 999999 }).expect(400);
       expect(res.body.message).toBe('Service 999999 inexistant');
-      const [{ count: apres }] = await db.query(
-        `SELECT count(*) FROM incident`,
-      );
-      expect(apres).toBe(avant);
+      expect(await compter()).toBe(avant);
     });
   });
 
