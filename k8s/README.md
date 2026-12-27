@@ -38,6 +38,11 @@ kubectl -n cloudguard logs deployment/cloudguard-backend -c migrations
 kubectl -n cloudguard logs deployment/cloudguard-backend -c backend
 ```
 
+## Sondes
+
+- **readiness**, `/api/health` : teste aussi la base. En échec, le Pod ne reçoit plus de trafic, sans redémarrer.
+- **liveness**, `/api` : teste seulement l'API. En échec, le Pod est redémarré, ce qui ne servirait à rien si seule la base est en panne.
+
 ## Correspondance avec la carte
 
 La carte reprend les variables de la référence Spring Boot. Le backend ne lit que celles de la
