@@ -19,11 +19,12 @@ PostgreSQL, qui reste dans Docker sur cette VM (`10.10.1.2:5432`).
 
 ## Déployer
 
-`IMAGE_BACKEND` est remplacé par la CI. À la main :
+`IMAGE_BACKEND` et `VERSION_BACKEND` sont remplacés par la CI. À la main :
 
 ```bash
 kubectl apply -f k8s/configmap.yml -f k8s/service.yml
-sed "s#IMAGE_BACKEND#ghcr.io/esic-m2-2026-2027/cloudguard-backend:<sha>#" k8s/deployment.yml | kubectl apply -f -
+sed -e "s#IMAGE_BACKEND#ghcr.io/esic-m2-2026-2027/cloudguard-backend:<sha>#" -e "s#VERSION_BACKEND#<sha>#" \
+  k8s/deployment.yml | kubectl apply -f -
 kubectl -n cloudguard rollout status deployment/cloudguard-backend
 ```
 

@@ -72,6 +72,9 @@ spec:
             - name: http
               containerPort: 8080
           envFrom: *env
+          env:
+            - name: APP_VERSION # affichée par /api/health ; remplacée par la CI (SHA du commit)
+              value: "VERSION_BACKEND"
           resources: *ressources
           securityContext: *securite
           volumeMounts: *volumes
