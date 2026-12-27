@@ -307,6 +307,22 @@ démarrer sans.
 | `JWT_EXPIRES_IN` | durée d'une session en secondes (défaut 3600)  |
 | `COOKIE_SECURE`  | `true` en production : cookie envoyé en HTTPS uniquement |
 
+### Correspondance avec l'énoncé (connexion à la base)
+
+L'énoncé du TP utilise les variables de la référence Spring Boot de l'enseignant. Ce projet garde
+les siennes : l'adresse de la base est découpée en trois variables au lieu d'une URL.
+
+| Énoncé (Spring Boot) | Ce projet | Valeur par défaut dans le code |
+|----------------------|-----------|--------------------------------|
+| `DATABASE_URL` (partie hôte) | `DB_HOST` | `localhost` |
+| `DATABASE_URL` (partie port) | `DB_PORT` | `5432` |
+| `DATABASE_URL` (partie base) | `DB_NAME` | `cloudguard` |
+| `DATABASE_USERNAME`  | `DB_USER` | `cloudguard` |
+| `DATABASE_PASSWORD`  | `DB_PASSWORD` | aucune : obligatoire (**secret**) |
+
+Exemple : `jdbc:postgresql://db:5432/cloudguard` devient `DB_HOST=db`, `DB_PORT=5432` et
+`DB_NAME=cloudguard`. Avec Docker Compose, `DB_HOST` est fixée à `db`.
+
 ## Documentation
 
 - **Architecture et cas d'utilisation** (schéma frontend → API → base, acteurs, droits par
