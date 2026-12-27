@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudguard-backend
+  namespace: cloudguard
+  labels:
+    app: cloudguard-backend
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: cloudguard-backend
+  # Le nouveau Pod doit être prêt avant l'arrêt de l'ancien.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: cloudguard-backend
+    spec:
+      nodeSelector:
+        role: backend
+      imagePullSecrets:
+        - name: registry-backend
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        # L'image déclare « USER node » : Kubernetes exige l'identifiant numérique pour vérifier
+        # que ce n'est pas root.
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Si une migration échoue, le Pod ne démarre pas et l'ancien reste en service.
+      initContainers:
+        - name: migrations
+          image: IMAGE_BACKEND
+          imagePullPolicy: Always
+          command: ["npm", "run", "migration:run"]
+          envFrom: &env
+            - configMapRef:
+                name: cloudguard-backend
+            - secretRef:
+                name: cloudguard-backend
+          env:
+            - name: npm_config_cache # npm écrit ses journaux : hors du système en lecture seule
+              value: /tmp/.npm
+          resources: &ressources
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          securityContext: &securite
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts: &volumes
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: backend
+          image: IMAGE_BACKEND
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom: *env
+          resources: *ressources
+          securityContext: *securite
+          volumeMounts: *volumes
+          # /api/health répond 503 si la base est injoignable : le Pod ne reçoit alors plus de trafic.
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # /api répond sans interroger la base : seul un backend réellement bloqué est redémarré.
+          livenessProbe:
+            httpGet:
+              path: /api
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

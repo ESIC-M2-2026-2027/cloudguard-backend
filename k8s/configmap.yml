@@ -1,0 +1,19 @@
+# Configuration NON secrète du backend. DB_USER, DB_PASSWORD et JWT_SECRET viennent du Secret
+# « cloudguard-backend », créé directement dans le cluster (jamais dans ce dépôt).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudguard-backend
+  namespace: cloudguard
+  labels:
+    app: cloudguard-backend
+data:
+  PORT: "8080"
+  # PostgreSQL tourne dans Docker sur la VM BACK, hors du cluster.
+  DB_HOST: "10.10.1.2"
+  DB_PORT: "5432"
+  DB_NAME: "cloudguard"
+  DB_SYNCHRONIZE: "false" # le schéma vient des migrations (initContainer)
+  CORS_ORIGIN: "http://34.155.120.69:5173"
+  JWT_EXPIRES_IN: "3600" # secondes
+  COOKIE_SECURE: "false" # à passer à "true" avec HTTPS ; en HTTP, la connexion ne marcherait plus
