@@ -21,6 +21,10 @@ spec:
     metadata:
       labels:
         app: cloudguard-backend
+      annotations:
+        # Un Pod ne relit pas sa ConfigMap : quand elle change, cette empreinte (calculée par la CI)
+        # change aussi, ce qui déclenche un nouveau déploiement.
+        cloudguard/empreinte-configmap: "EMPREINTE_CONFIGMAP"
     spec:
       nodeSelector:
         role: backend
@@ -72,6 +76,9 @@ spec:
             - name: http
               containerPort: 8080
           envFrom: *env
+          env:
+            - name: APP_VERSION # affichée par /api/health ; remplacée par la CI (SHA du commit)
+              value: "VERSION_BACKEND"
           resources: *ressources
           securityContext: *securite
           volumeMounts: *volumes
