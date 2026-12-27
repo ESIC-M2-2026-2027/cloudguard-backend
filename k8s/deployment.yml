@@ -44,15 +44,13 @@ spec:
         - name: migrations
           image: IMAGE_BACKEND
           imagePullPolicy: Always
-          command: ["npm", "run", "migration:run"]
+          # Équivalent de « npm run migration:run » : npm est absent de l'image.
+          command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
           envFrom: &env
             - configMapRef:
                 name: cloudguard-backend
             - secretRef:
                 name: cloudguard-backend
-          env:
-            - name: npm_config_cache # npm écrit ses journaux : hors du système en lecture seule
-              value: /tmp/.npm
           resources: &ressources
             requests:
               cpu: 50m
