@@ -186,9 +186,11 @@ jobs:
       # Image désignée par le SHA du commit, jamais par « latest » : on sait toujours quel code tourne.
       - name: Préparer le manifeste
         run: |
+          empreinte="$(sha256sum k8s/configmap.yml | cut -d ' ' -f 1)"
           sed -e "s#IMAGE_BACKEND#$IMAGE:$GITHUB_SHA#" -e "s#VERSION_BACKEND#$GITHUB_SHA#" \
+            -e "s#EMPREINTE_CONFIGMAP#$empreinte#" \
             k8s/deployment.yml > "$RUNNER_TEMP/deployment.yml"
-          if grep -nE '(IMAGE|VERSION)_BACKEND' "$RUNNER_TEMP/deployment.yml"; then
+          if grep -nE '(IMAGE|VERSION)_BACKEND|EMPREINTE_CONFIGMAP' "$RUNNER_TEMP/deployment.yml"; then
             echo "::error::Un texte à remplacer est resté dans le manifeste."
             exit 1
           fi
