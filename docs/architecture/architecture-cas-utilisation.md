@@ -4,7 +4,8 @@ Ticket : **TP1-03 · Schéma frontend → API → base + cas d'utilisation**.
 
 Les diagrammes sont écrits en [Mermaid](https://mermaid.js.org/) : GitHub les affiche
 directement, et on les modifie comme du texte. Le modèle de données est décrit dans
-[docs/database/mcd-mld.md](../database/mcd-mld.md).
+[docs/database/mcd-mld.md](../database/mcd-mld.md), le diagramme de classes et les diagrammes
+de séquence (TP2-09) dans [diagrammes-uml.md](diagrammes-uml.md).
 
 ## Sommaire
 
@@ -31,9 +32,8 @@ flowchart LR
         db[("<b>Base de données</b><br/>PostgreSQL 17<br/>:5432<br/>volume pgdata")]
     end
 
-    user -- "HTTP<br/>pages web" --> next
-    user -- "HTTP JSON<br/>appels depuis le navigateur<br/>(NEXT_PUBLIC_API_URL)" --> api
-    next -- "HTTP JSON<br/>Server Components<br/>(API_URL_INTERNAL)" --> api
+    user -- "HTTP<br/>pages web et /api<br/>(même origine)" --> next
+    next -- "HTTP JSON<br/>relais de /api<br/>(API_PROXY_TARGET)" --> api
     api -- "SQL via TypeORM<br/>(DB_HOST, DB_PASSWORD…)" --> db
 ```
 
@@ -45,6 +45,8 @@ flowchart LR
 
 **Principes :**
 - Le frontend **ne parle jamais directement à la base** : tout passe par l'API.
+- Le **navigateur n'appelle que le frontend** : le serveur Next relaie `/api/*` vers l'API
+  (`src/proxy.ts`, TP3-03). Tout est sur la même origine, donc CORS n'intervient pas.
 - Les **secrets** (mot de passe de la base, clé de signature des jetons) sont uniquement
   dans des variables d'environnement (`.env`, non versionné).
 - Seule l'API connaît le schéma de la base.
@@ -55,12 +57,22 @@ flowchart LR
 |---------|-------|-------|--------|
 | GET  | `/api/health` | public | TP1-05 |
 | POST | `/api/auth/login` | public | TP1-07 |
+| POST | `/api/auth/logout` | public | TP1-07 |
 | GET  | `/api/auth/me` | authentifié | TP1-07 |
 | GET  | `/api/services` | authentifié | TP1-09 |
-| GET  | `/api/incidents` | authentifié (liste + filtres) | TP1-09 |
+| GET  | `/api/incidents` | authentifié (liste + filtres `statut`, `priorite`, `serviceId`) | TP1-09 |
 | POST | `/api/incidents` | authentifié | TP1-09 |
 
 Toute route métier appelée sans authentification répond **401**.
+
+**Session (TP1-07)** : à la connexion, l'API signe un jeton JWT (HS256, clé `JWT_SECRET` lue
+dans l'environnement, durée `JWT_EXPIRES_IN`) contenant uniquement l'identifiant et le rôle,
+et le dépose dans un cookie `cloudguard_session` **`HttpOnly`** (illisible par le JavaScript
+de la page, donc pas volable par XSS) et **`SameSite=Lax`** (pas envoyé par un formulaire
+d'un autre site, limite le CSRF). `Secure` est activé en production (`COOKIE_SECURE=true`).
+Un guard global protège **toutes** les routes ; seules celles marquées `@Public()`
+(`/health`, `/auth/login`, `/auth/logout`) en sont exemptées, donc une nouvelle route est
+protégée par défaut.
 
 ## 2. Acteurs
 
@@ -69,8 +81,8 @@ Toute route métier appelée sans authentification répond **401**.
 | **Visiteur non authentifié** | Personne qui arrive sur l'application sans être connectée. Elle ne peut que se connecter. |
 | **Utilisateur authentifié** | Acteur abstrait : tout utilisateur connecté, quel que soit son rôle. ADMIN, TECHNICIAN et SUPERVISOR en héritent. |
 | **TECHNICIAN** | Technicien : traite les incidents qui lui sont affectés. |
-| **SUPERVISOR** | Superviseur : pilote le traitement, affecte les incidents et fixe les priorités. |
-| **ADMIN** | Administrateur : gère les comptes et la liste des services. |
+| **SUPERVISOR** | Superviseur : consulte les incidents et les indicateurs, en lecture seule. |
+| **ADMIN** | Administrateur : gère les affectations et les priorités, pilote l'ensemble des incidents, gère les comptes et les services. |
 
 ## 3. Cas d'utilisation « créer et suivre un incident »
 
@@ -102,16 +114,21 @@ flowchart LR
         UC9(["Gérer les services"])
         UC10(["Gérer les utilisateurs"])
         UC11(["Enregistrer une ligne<br/>d'historique"])
+        UC12(["Consulter les indicateurs"])
     end
 
     V --- UC1
     U --- UC2
-    U --- UC3
+    T --- UC3
+    A --- UC3
     U --- UC4
     U --- UC5
     T --- UC6
-    S --- UC7
-    S --- UC8
+    A --- UC6
+    A --- UC7
+    A --- UC8
+    S --- UC12
+    A --- UC12
     A --- UC9
     A --- UC10
 
@@ -129,30 +146,22 @@ flowchart LR
 | UC2 Consulter son profil | ✅ TP1-07 (`/api/auth/me`) | |
 | UC3 Déclarer un incident | ✅ TP1-09 / TP1-10 | |
 | UC4 Consulter la liste des incidents | ✅ TP1-09 / TP1-10 | |
-| UC5 Consulter le détail et l'historique | | ✅ |
-| UC6 Mettre à jour le statut | | ✅ |
-| UC7 Affecter un incident | | ✅ |
-| UC8 Modifier la priorité | | ✅ |
+| UC5 Consulter le détail et l'historique | | ✅ TP2-02 |
+| UC6 Mettre à jour le statut | | ✅ TP2-02 |
+| UC7 Affecter un incident | | ✅ TP2-02 |
+| UC8 Modifier la priorité | | ✅ TP2-02 |
 | UC9 Gérer les services | données de test (TP1-06) | ✅ |
 | UC10 Gérer les utilisateurs | comptes de test (TP1-06) | ✅ |
-| UC11 Enregistrer une ligne d'historique | | ✅ |
+| UC11 Enregistrer une ligne d'historique | ligne `CREATION` (TP1-09) | ✅ TP2-02 |
+| UC12 Consulter les indicateurs | | ✅ TP2-04 |
 
 ## 4. Droits par rôle
 
-> **Proposition v1, à valider par l'équipe.** Aucun ticket ne fixe encore les droits exacts
-> de chaque rôle ; cette répartition servira de base aux contrôles d'accès de l'API.
-
-| Cas d'utilisation | Visiteur | TECHNICIAN | SUPERVISOR | ADMIN |
-|-------------------|:--------:|:----------:|:----------:|:-----:|
-| Se connecter | ✅ | ✅ | ✅ | ✅ |
-| Consulter son profil | ❌ | ✅ | ✅ | ✅ |
-| Déclarer un incident | ❌ | ✅ | ✅ | ✅ |
-| Consulter la liste / le détail des incidents | ❌ | ✅ | ✅ | ✅ |
-| Mettre à jour le statut d'un incident | ❌ | ✅ (incidents qui lui sont affectés) | ❌ | ❌ |
-| Affecter un incident à un technicien | ❌ | ❌ | ✅ | ❌ |
-| Modifier la priorité | ❌ | ❌ | ✅ | ❌ |
-| Gérer les services | ❌ | ❌ | ❌ | ✅ |
-| Gérer les utilisateurs | ❌ | ❌ | ❌ | ✅ |
+Les droits de chaque rôle sont fixés par la **[matrice des droits](../matrice-droits.md)**
+(TP2-01), qui remplace la proposition v1 de cette section. En résumé : l'ADMIN affecte et
+change la priorité, le TECHNICIAN fait avancer le statut des incidents **qui lui sont
+affectés**, le SUPERVISOR consulte (incidents et indicateurs) sans rien créer ni modifier.
+Les contrôles sont faits par l'API (403), pas seulement par l'interface.
 
 ## 5. Description des cas principaux
 
@@ -160,14 +169,14 @@ flowchart LR
 
 - **Acteur** : visiteur non authentifié.
 - **Scénario nominal** : le visiteur saisit son email et son mot de passe ; l'API vérifie le
-  mot de passe haché (RG11) et renvoie une session ou un jeton ; le frontend affiche la
+  mot de passe haché (RG11) et dépose un cookie de session ; le frontend affiche la
   liste des incidents.
 - **Erreur** : email inconnu ou mauvais mot de passe → refus (401), message générique sans
   préciser lequel des deux est faux.
 
 ### UC3 · Déclarer un incident
 
-- **Acteur** : utilisateur authentifié (tout rôle).
+- **Acteurs** : ADMIN, TECHNICIAN (matrice des droits ; SUPERVISOR → 403).
 - **Précondition** : être connecté (sinon 401).
 - **Scénario nominal** :
   1. l'utilisateur ouvre le formulaire et saisit titre, description, priorité et service ;
@@ -178,6 +187,9 @@ flowchart LR
   5. l'incident apparaît dans la liste.
 - **Erreurs** : champ manquant, priorité inconnue ou service inexistant → refus (400), rien
   n'est créé.
+- **Implémentation (TP1-09)** : `POST /api/incidents`. Les champs `statut`, déclarant et
+  affectation éventuellement envoyés par le client sont ignorés : c'est l'API qui les fixe.
+  L'incident et sa ligne d'historique sont écrits dans la même transaction.
 
 ### UC4 · Consulter la liste des incidents
 
@@ -188,7 +200,9 @@ flowchart LR
 
 ### UC6 · Mettre à jour le statut d'un incident affecté
 
-- **Acteur** : TECHNICIAN.
+- **Acteurs** : TECHNICIAN (seulement les incidents qui lui sont affectés, sinon 403), ADMIN.
+- **Implémentation (TP2-02)** : `PATCH /api/incidents/:id` avec `{ "statut": … }` ; affectation
+  (UC7, `assigned_to`) et priorité (UC8, `priorite`) par la même route, ADMIN uniquement.
 - **Scénario nominal** : le technicien fait passer un incident qui lui est affecté de `OPEN` à
   `IN_PROGRESS`, puis à `RESOLVED` ; la date de résolution est renseignée au passage à
   `RESOLVED` (RG7) ; chaque changement crée une ligne d'historique (UC11).
