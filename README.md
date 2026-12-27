@@ -66,16 +66,15 @@ dans `.env`, relancer `docker compose up -d`, puis :
 docker compose exec backend npm run seed
 ```
 
-Avec les images de production (démo sur la VM), utiliser un conteneur ponctuel, qui crée aussi
-les tables si la base est vide :
+Avec les images de production (démo sur la VM), créer d'abord les tables avec les
+[migrations](#migrations-de-la-base), puis lancer le seed dans un conteneur ponctuel :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm \
-  -e NODE_ENV=development -e DB_SYNCHRONIZE=true backend npm run seed
+  -e NODE_ENV=development backend npm run seed
 ```
 
-Les deux `-e` ne valent que pour ce conteneur : le seed refuse de tourner avec
-`NODE_ENV=production`, et l'API garde `DB_SYNCHRONIZE=false`.
+Le `-e` ne vaut que pour ce conteneur : le seed refuse de tourner avec `NODE_ENV=production`.
 
 | Rôle         | Email                        |
 |--------------|------------------------------|
@@ -307,6 +306,22 @@ démarrer sans.
 | `JWT_EXPIRES_IN` | durée d'une session en secondes (défaut 3600)  |
 | `COOKIE_SECURE`  | `true` en production : cookie envoyé en HTTPS uniquement |
 
+### Correspondance avec l'énoncé (connexion à la base)
+
+L'énoncé du TP utilise les variables de la référence Spring Boot de l'enseignant. Ce projet garde
+les siennes : l'adresse de la base est découpée en trois variables au lieu d'une URL.
+
+| Énoncé (Spring Boot) | Ce projet | Valeur par défaut dans le code |
+|----------------------|-----------|--------------------------------|
+| `DATABASE_URL` (partie hôte) | `DB_HOST` | `localhost` |
+| `DATABASE_URL` (partie port) | `DB_PORT` | `5432` |
+| `DATABASE_URL` (partie base) | `DB_NAME` | `cloudguard` |
+| `DATABASE_USERNAME`  | `DB_USER` | `cloudguard` |
+| `DATABASE_PASSWORD`  | `DB_PASSWORD` | aucune : obligatoire (**secret**) |
+
+Exemple : `jdbc:postgresql://db:5432/cloudguard` devient `DB_HOST=db`, `DB_PORT=5432` et
+`DB_NAME=cloudguard`. Avec Docker Compose, `DB_HOST` est fixée à `db`.
+
 ## Documentation
 
 - **Architecture et cas d'utilisation** (schéma frontend → API → base, acteurs, droits par
@@ -321,8 +336,8 @@ démarrer sans.
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 ```
 
-Image multi-étapes, utilisateur non-root, base non exposée, `DB_SYNCHRONIZE=false`
-(utiliser des migrations).
+Image multi-étapes, utilisateur non-root, base non exposée, `DB_SYNCHRONIZE=false` : les tables
+viennent des [migrations](#migrations-de-la-base), à lancer avant de démarrer une nouvelle version.
 
 **Ports** : l'API écoute sur **4000** (`PORT`) ; l'énoncé du TP3 cite 8080, le port de Spring Boot
 (référence de l'enseignant). De même, le frontend écoute sur 3000 et non 5173 (Vite).
@@ -334,6 +349,54 @@ conteneur) :
 docker build --platform linux/amd64 -t cloudguard-backend .
 docker run --rm -p 4000:4000 --env-file .env -e DB_HOST=<hôte> cloudguard-backend
 ```
+
+## Migrations de la base
+
+En production, le schéma ne change que par les migrations de `src/database/migrations`. En
+développement, `DB_SYNCHRONIZE=true` continue de créer les tables automatiquement.
+
+| Commande | Effet |
+|----------|-------|
+| `npm run migration:run` | applique les migrations en attente (sans effet s'il n'y en a pas) |
+| `npm run migration:show` | liste les migrations, `[X]` = appliquée |
+| `npm run migration:baseline` | **une seule fois**, sur une base créée par `DB_SYNCHRONIZE` : marque les migrations comme appliquées, sans toucher aux tables |
+| `npm run migration:generate -- Nom` | crée une migration à partir des entités modifiées (développement) |
+
+Avec l'image de production (`<réseau>` : réseau Docker de la base ; `.env` contient les `DB_*`) :
+
+```bash
+docker run --rm --network <réseau> --env-file .env -e DB_HOST=<hôte> -e DB_PORT=5432 \
+  cloudguard-backend npm run migration:run
+```
+
+Avec Docker Compose :
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm backend npm run migration:run
+```
+
+### Base existante, créée par `DB_SYNCHRONIZE`
+
+Ses tables existent déjà : `migration:run` échouerait (`relation "service" already exists`), sans
+toucher aux données. Faire une sauvegarde (`pg_dump`), puis lancer **une fois** `migration:baseline` avec la
+même commande `docker run` que ci-dessus. La commande compare d'abord la base aux entités ; si elle
+trouve une différence, ou si la base est vide, elle s'arrête sans rien écrire. Sinon, elle remplit
+seulement la table `migrations`. Ensuite, utiliser `migration:run` comme sur les autres bases.
+
+### Créer une migration
+
+1. Modifier l'entité (`src/database/entities`), et `docs/database/mcd-mld.md`.
+2. Générer la migration, conteneurs de développement lancés :
+
+   ```bash
+   docker compose exec backend npm run migration:generate -- AjouterTelephone
+   ```
+
+3. **Relire le SQL généré.** Pour un changement de type ou de longueur, TypeORM écrit `DROP COLUMN`
+   puis `ADD` : **les données de la colonne sont perdues**. Le remplacer par
+   `ALTER TABLE … ALTER COLUMN … TYPE …`. Pour un renommage, utiliser `RENAME COLUMN`.
+4. Committer la migration avec l'entité. `npm run test:e2e` échoue si une entité a changé sans
+   migration. Ne jamais modifier une migration déjà appliquée : en créer une nouvelle.
 
 ## Contribuer
 
