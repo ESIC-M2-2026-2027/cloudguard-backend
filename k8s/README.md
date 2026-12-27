@@ -65,5 +65,6 @@ deuxième colonne.
 
 - `runAsUser: 1000` : l'image déclare l'utilisateur `node` par son nom. Avec `runAsNonRoot`, Kubernetes
   exige un identifiant numérique, sinon le conteneur ne démarre pas.
-- `readOnlyRootFilesystem: true` : seul `/tmp` est accessible en écriture (`emptyDir`). npm y écrit ses
-  journaux pendant les migrations (`npm_config_cache`).
+- `readOnlyRootFilesystem: true` : seul `/tmp` est accessible en écriture (`emptyDir`).
+- npm est retiré de l'image (il embarque des paquets vulnérables) : les migrations appellent directement la
+  CLI de TypeORM avec `node`.

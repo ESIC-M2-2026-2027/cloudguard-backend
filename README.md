@@ -71,7 +71,7 @@ Avec les images de production (démo sur la VM), créer d'abord les tables avec 
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm \
-  -e NODE_ENV=development backend npm run seed
+  -e NODE_ENV=development backend node dist/database/seed.js
 ```
 
 Le `-e` ne vaut que pour ce conteneur : le seed refuse de tourner avec `NODE_ENV=production`.
@@ -362,24 +362,34 @@ développement, `DB_SYNCHRONIZE=true` continue de créer les tables automatiquem
 | `npm run migration:baseline` | **une seule fois**, sur une base créée par `DB_SYNCHRONIZE` : marque les migrations comme appliquées, sans toucher aux tables |
 | `npm run migration:generate -- Nom` | crée une migration à partir des entités modifiées (développement) |
 
-Avec l'image de production (`<réseau>` : réseau Docker de la base ; `.env` contient les `DB_*`) :
+L'image de production ne contient pas npm, qui embarque des paquets vulnérables : les commandes `npm run`
+ci-dessus n'y marchent pas, il faut appeler `node` directement (`<réseau>` : réseau Docker de la base ; `.env` contient les `DB_*`) :
 
 ```bash
 docker run --rm --network <réseau> --env-file .env -e DB_HOST=<hôte> -e DB_PORT=5432 \
-  cloudguard-backend npm run migration:run
+  cloudguard-backend node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
 ```
 
 Avec Docker Compose :
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm backend npm run migration:run
+docker compose -f docker-compose.yml -f docker-compose.prod.yml run --rm backend \
+  node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
 ```
 
 ### Base existante, créée par `DB_SYNCHRONIZE`
 
 Ses tables existent déjà : `migration:run` échouerait (`relation "service" already exists`), sans
-toucher aux données. Faire une sauvegarde (`pg_dump`), puis lancer **une fois** `migration:baseline` avec la
-même commande `docker run` que ci-dessus. La commande compare d'abord la base aux entités ; si elle
+toucher aux données. Faire une sauvegarde (`pg_dump`), puis lancer **une fois** la baseline. Avec
+l'image de production :
+
+```bash
+docker run --rm --network <réseau> --env-file .env -e DB_HOST=<hôte> -e DB_PORT=5432 cloudguard-backend sh -c \
+  "node node_modules/typeorm/cli.js migration:generate baseline --check -d dist/database/data-source.js \
+  && node node_modules/typeorm/cli.js migration:run --fake -d dist/database/data-source.js"
+```
+
+Elle compare d'abord la base aux entités ; si elle
 trouve une différence, ou si la base est vide, elle s'arrête sans rien écrire. Sinon, elle remplit
 seulement la table `migrations`. Ensuite, utiliser `migration:run` comme sur les autres bases.
 
