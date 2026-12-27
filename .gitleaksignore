@@ -1,0 +1,7 @@
+# Résultats de gitleaks vérifiés et ignorés, un par un : jamais une règle ni un fichier entier.
+# Format : commit:fichier:règle:ligne
+
+# Faux positif : badge CircleCI du README modèle de NestJS (commit initial). C'est le jeton d'exemple
+# publié dans le dépôt public nestjs/nest, il ne donne accès à rien chez nous. Le badge a depuis été
+# retiré du README ; il ne reste que dans l'historique Git.
+660d739ad4157e22b5a39b463ade9d7e11af50fd:README.md:generic-api-key:5
